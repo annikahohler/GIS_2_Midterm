@@ -9,52 +9,49 @@ PROJECT_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_DIR / "data"
 OUTPUT_DIR = PROJECT_DIR / "output"
 
-CLIMATE_FIELDS = ["TM_Mai_Sep_C", "RR_Mai_Sep_mm"]
-METRIC_CRS = "EPSG:3035"
-MAX_CLIMATE_DISTANCE_M = 1000
+CLIMATE_FIELDS = ["TM_Mai_Sep_C", "RR_Mai_Sep_mm"] # shows which data will be used
+METRIC_CRS = "EPSG:3035" #assigns CRS
+MAX_CLIMATE_DISTANCE_M = 1000 # maximum distance (m) from a soil cell centroid to its nearest climate point
 
 
 def main():
-    # Load the soil polygons and keep a unique ID for each original polygon.
+    # load the soil polygons and assign a new unique ID to each polygon
     soil = gpd.read_file(DATA_DIR / "Bodenkarte.gpkg").reset_index(drop=True)
     soil["zelle_id"] = soil.index + 1
 
-    # Clip the soil polygons to the study area.
+    #clip the soil polygons to the study area
     boundary = gpd.read_file(DATA_DIR / "Verwaltungsgrenzen.shp")
     cells = gpd.clip(soil, boundary.to_crs(soil.crs), keep_geom_type=True)
 
-    if cells.empty:
-        raise ValueError("The soil polygons do not overlap the study area.")
-
-    # Calculate mean slope in percent for each clipped polygon.
+    # calculate mean slope in percent for each polygon
     slope_path = DATA_DIR / "Slope75m.tif"
-    with rasterio.open(slope_path) as raster:
-        polygons = cells.to_crs(raster.crs).geometry
-        stats = zonal_stats(polygons, str(slope_path), stats=["mean"])
+    with rasterio.open(slope_path) as raster: #open and read raster
+        polygons = cells.to_crs(raster.crs).geometry #use same crs
+        stats = zonal_stats(polygons, str(slope_path), stats=["mean"]) # calculates mean slope for each polygon
 
-    cells["neigung_pct"] = [result["mean"] for result in stats]
+    cells["neigung_pct"] = [result["mean"] for result in stats] #gets mean and saves it in tht table
 
-    # Use the original polygon centroids for the climate lookup.
+    # select the original soil polygons
     points = soil.loc[
         soil["zelle_id"].isin(cells["zelle_id"]), ["zelle_id", "geometry"]
     ].to_crs(METRIC_CRS)
-    points.geometry = points.geometry.centroid
+    points.geometry = points.geometry.centroid #use centroids of each polygon to find the nearest cimate point
 
-    # Assign the nearest climate feature within 1 km.
+    #load climate data and keep only temperature/ prcipitation(climate fields)and geometry
     climate = gpd.read_file(DATA_DIR / "Klimadaten.gpkg")
     climate = climate[[*CLIMATE_FIELDS, "geometry"]].to_crs(METRIC_CRS)
-    matches = points.sjoin_nearest(
+    matches = points.sjoin_nearest( #gets for each point closest climate data
         climate,
         how="left",
         max_distance=MAX_CLIMATE_DISTANCE_M,
-        distance_col="klima_dist_m",
+        distance_col="klima_dist_m", #saves distance of climate point  - just for examination
     )
 
-    # Keep one climate record per soil polygon if several are equally close.
+    #keep just one climate record per soil polygon if more are equally close
     matches = matches.sort_values(["zelle_id", "index_right"])
     matches = matches.drop_duplicates("zelle_id")
 
-    # Join the climate values back to the clipped soil polygons.
+    # add the climate values to the soil polygons
     result = cells.merge(
         matches[["zelle_id", *CLIMATE_FIELDS, "klima_dist_m"]],
         on="zelle_id",
@@ -62,9 +59,10 @@ def main():
         validate="one_to_one",
     )
 
+    # save in seperate folder
     OUTPUT_DIR.mkdir(exist_ok=True)
-    output_path = OUTPUT_DIR / "Paprika_Eingangsdaten.gpkg"
-    result.to_file(output_path, layer="Paprika_Eingangsdaten", index=False)
+    output_path = OUTPUT_DIR / "ProcesedCombined_data.gpkg"
+    result.to_file(output_path, layer="ProcessedCombined_data", index=False)
 
     print(f"Saved {len(result)} soil polygons to {output_path}")
     print("Missing values per criterion:")
