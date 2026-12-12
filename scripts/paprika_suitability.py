@@ -9,15 +9,16 @@ import pandas as pd
 PROJEKTORDNER = Path(__file__).resolve().parents[1]
 AUSGABEORDNER = PROJEKTORDNER / "output"
 
-EINGABE = AUSGABEORDNER / "Paprika_Eingangsdaten.gpkg"
-AUSGABE = AUSGABEORDNER / "Paprika_Steiermark_Eignung_Test.gpkg"
-EINGABELAYER = "Paprika_Eingangsdaten"
+EINGABE = AUSGABEORDNER / "ProcessedCombined_data.gpkg"
+AUSGABE = AUSGABEORDNER / "Paprika_Steiermark_Eignung.gpkg"
+EINGABELAYER = "ProcessedCombined_data"
 AUSGABELAYER = "Paprika_Eignung"
 
 # Testgrenzen für Mai bis September.
 # Reihenfolge: untere bedingte, untere gute, obere gute, obere bedingte Grenze.
-TEMPERATURGRENZEN = (13, 16, 24, 27)          # Temperatur in °C
-NIEDERSCHLAGSGRENZEN = (250, 350, 650, 850)  # Niederschlagssumme in mm
+TEMPERATURGRENZEN = (13, 16, 24, 27)
+NIEDERSCHLAGSGRENZEN = (250, 350, 650, 850)
+PH_GRENZEN = (5.0, 5.5, 6.8, 7.5)
 
 # Bei der Hangneigung sind niedrige Werte günstig. Die Einheit ist Prozent.
 GUTE_NEIGUNG = 15
@@ -51,7 +52,7 @@ def main():
     daten = gpd.read_file(EINGABE, layer=EINGABELAYER)
 
     # Diese drei Spalten stammen aus der Datenaufbereitung.
-    benoetigte_spalten = ["TM_Mai_Sep_C", "RR_Mai_Sep_mm", "neigung_pct"]
+    benoetigte_spalten = ["TM_Mai_Sep_C", "RR_Mai_Sep_mm", "neigung_pct", "ph"]
     fehlende_spalten = [
         spalte for spalte in benoetigte_spalten if spalte not in daten.columns
     ]
@@ -65,6 +66,9 @@ def main():
     daten["score_niederschlag"] = bewerte_bereich(
         daten["RR_Mai_Sep_mm"], NIEDERSCHLAGSGRENZEN
     )
+    daten["score_ph"] = bewerte_bereich(
+        daten["ph"], PH_GRENZEN
+)
 
     # Bis einschließlich 15 % gibt es 3 Punkte.
     # Über 15 bis einschließlich 30 % gibt es 2 Punkte, darüber 1 Punkt.
@@ -76,15 +80,22 @@ def main():
 
     # 2. AHP-Gewichte aus der Paarvergleichsmatrix berechnen.
     # Zeilen und Spalten folgen derselben Reihenfolge wie diese Liste.
-    kriterien = ["score_temperatur", "score_niederschlag", "score_neigung"]
+    kriterien = [
+    "score_temperatur",
+    "score_niederschlag",
+    "score_neigung",
+    "score_ph"
+]
 
     # Beispiel: Die 2 in Zeile 1, Spalte 2 bedeutet, dass Temperatur im
-    # Paarvergleich doppelt so wichtig ist wie Niederschlag.
+    # Paarvergleich doppelt so wichtig ist wie Niederschlag
+
     matrix = np.array([
-        [1,     2,     3],
-        [1 / 2, 1,     2],
-        [1 / 3, 1 / 2, 1],
-    ])
+    [1,     2,     4,    2],
+    [1 / 2, 1,     2,    1],
+    [1 / 4, 1 / 2, 1,    1 / 2],
+    [1 / 2, 1,     2,    1],
+])
 
     # Der Eigenvektor zum größten Eigenwert liefert die relativen Gewichte.
     # Durch das Teilen durch seine Summe ergeben die Gewichte zusammen 1.
@@ -98,7 +109,7 @@ def main():
     # 0.58 ist der verwendete Random Index für drei Kriterien.
     anzahl_kriterien = len(kriterien)
     konsistenzindex = (lambda_max - anzahl_kriterien) / (anzahl_kriterien - 1)
-    konsistenzverhaeltnis = konsistenzindex / 0.58
+    konsistenzverhaeltnis = konsistenzindex / 0.90
 
     # 3. Je Polygon die gewichteten Punkte addieren.
     # Fehlt eines der drei Kriterien, bleibt der Gesamtscore leer.
