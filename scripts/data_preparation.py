@@ -10,7 +10,6 @@ DATA_DIR = PROJECT_DIR / "data"
 OUTPUT_DIR = PROJECT_DIR / "output"
 
 CLIMATE_FIELDS = ["TM_Mai_Sep_C", "RR_Mai_Sep_mm"] # shows which data will be used
-
 METRIC_CRS = "EPSG:3035" #assigns CRS
 MAX_CLIMATE_DISTANCE_M = 1000 # maximum distance (m) from a soil cell centroid to its nearest climate point
 
@@ -63,7 +62,7 @@ def main():
 
     # save in seperate folder
     OUTPUT_DIR.mkdir(exist_ok=True)
-    output_path = OUTPUT_DIR / "ProcesedCombined_data.gpkg"
+    output_path = OUTPUT_DIR / "ProcessedCombined_data.gpkg"
     result.to_file(output_path, layer="ProcessedCombined_data", index=False)
 
     print(f"Saved {len(result)} soil polygons to {output_path}")
