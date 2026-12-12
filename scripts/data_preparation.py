@@ -10,6 +10,7 @@ DATA_DIR = PROJECT_DIR / "data"
 OUTPUT_DIR = PROJECT_DIR / "output"
 
 CLIMATE_FIELDS = ["TM_Mai_Sep_C", "RR_Mai_Sep_mm"] # shows which data will be used
+
 METRIC_CRS = "EPSG:3035" #assigns CRS
 MAX_CLIMATE_DISTANCE_M = 1000 # maximum distance (m) from a soil cell centroid to its nearest climate point
 
@@ -22,6 +23,7 @@ def main():
     #clip the soil polygons to the study area
     boundary = gpd.read_file(DATA_DIR / "Verwaltungsgrenzen.shp")
     cells = gpd.clip(soil, boundary.to_crs(soil.crs), keep_geom_type=True)
+  
 
     # calculate mean slope in percent for each polygon
     slope_path = DATA_DIR / "Slope75m.tif"
@@ -66,7 +68,7 @@ def main():
 
     print(f"Saved {len(result)} soil polygons to {output_path}")
     print("Missing values per criterion:")
-    print(result[["neigung_pct", *CLIMATE_FIELDS]].isna().sum())
+    print(result[["neigung_pct", "ph", *CLIMATE_FIELDS]].isna().sum())
 
 
 if __name__ == "__main__":
