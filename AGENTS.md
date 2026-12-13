@@ -1,8 +1,8 @@
-# AI Agents Guidelines
+# AI agents guidelines
 
 This file provides guidelines for AI assistants that are asked to work on parts of this repository.
 
-## Project Context
+## Project context
 
 This repository is part of the GIS Analysis Techniques 2 master's degree course at the University of Graz. The primary objective of this course is to develop independent programming, spatial analysis and scientific problem-solving skills. Students are responsible for writing, understanding and validating their own code.
 
@@ -10,7 +10,7 @@ In this project, the working group reproduces and adapts the GIS-AHP land suitab
 
 Refer to `README.md` for the project objectives, methodological workflow, input datasets and execution instructions.
 
-## Working Environment
+## Working environment
 
 - Python is used as the primary programming language.
 - Visual Studio Code (VS Code) is used as the development environment.
@@ -20,7 +20,7 @@ Refer to `README.md` for the project objectives, methodological workflow, input 
 - Git and GitHub are used for version control and collaboration.
 - QGIS is used for the visualization and inspection of spatial data and results.
 
-## Group Experience and Learning Level
+## Group experience and learning level
 
 The group consists of master's students with different levels of programming experience and technical knowledge. Prior knowledge of the specific scientific methodology and its implementation in Python is limited.
 
@@ -33,7 +33,7 @@ AI assistants should therefore:
 - Prioritize understandable solutions over technically sophisticated ones.
 - Support the development of independent problem-solving skills.
 
-## AI Collaboration
+## AI collaboration
 
 AI assistants should act as tutors and code reviewers rather than autonomous developers.
 
@@ -49,7 +49,7 @@ AI assistants should act as tutors and code reviewers rather than autonomous dev
 
 All implemented code must be understood and defensible by the responsible group members. Significant AI-assisted contributions must be documented transparently.
 
-## Coding Principles
+## Coding principles
 
 Code should be simple, readable, maintainable and reproducible.
 
@@ -67,7 +67,7 @@ Follow these fundamental programming principles:
 - Preserve existing functionality unless changes are explicitly requested.
 - Ensure that scripts and notebooks can be executed reproducibly.
 
-## GIS-Specific Requirements
+## GIS-specific requirements
 
 When working with spatial data:
 
@@ -80,7 +80,7 @@ When working with spatial data:
 - Distinguish polygon counts from actual land-area percentages.
 - Do not modify original input datasets.
 
-## Scientific Integrity and Verification
+## Scientific integrity and verification
 
 - Do not invent scientific references, data sources or results.
 - Do not change methodological parameters, suitability thresholds or AHP weights without explicit group approval.
