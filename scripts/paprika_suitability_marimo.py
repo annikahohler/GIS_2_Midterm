@@ -24,18 +24,18 @@ def _():
     import numpy as np
     import pandas as pd
 
-    # Define project directories.
-    PROJEKTORDNER = Path(__file__).resolve().parents[1]
-    AUSGABEORDNER = PROJEKTORDNER / "output"
+     # Define project directories.
+    PROJECT_DIR = Path(__file__).resolve().parents[1]
+    OUTPUT_DIR = PROJECT_DIR / "output"
 
     # Define input and output files.
-    EINGABE = AUSGABEORDNER / "ProcessedCombined_data.gpkg"
-    AUSGABE = AUSGABEORDNER / "Paprika_Steiermark_Eignung.gpkg"
+    INPUT_FILE = OUTPUT_DIR / "ProcessedCombined_data.gpkg"
+    OUTPUT_FILE = OUTPUT_DIR / "Paprika_Steiermark_Eignung.gpkg"
 
     # Define GeoPackage layers.
-    EINGABELAYER = "ProcessedCombined_data"
-    AUSGABELAYER = "Paprika_Eignung"
-    return AUSGABE, AUSGABELAYER, EINGABE, EINGABELAYER, gpd, np, pd
+    INPUT_LAYER = "ProcessedCombined_data"
+    OUTPUT_LAYER = "Paprika_Eignung"
+    return INPUT_FILE, INPUT_LAYER, OUTPUT_FILE, OUTPUT_LAYER, gpd, np, pd
 
 
 @app.cell(hide_code=True)
@@ -54,19 +54,19 @@ def _(mo):
 def _():
     # Define suitability thresholds for May to September.
     # Order: lower conditional, lower good, upper good, upper conditional.
-    TEMPERATURGRENZEN = (13, 16, 24, 27)
-    NIEDERSCHLAGSGRENZEN = (250, 350, 650, 850)
-    PH_GRENZEN = (5.0, 5.5, 6.8, 7.5)
+    TEMPERATURE_THRESHOLDS = (13, 16, 24, 27)
+    PRECIPITATION_THRESHOLDS = (250, 350, 650, 850)
+    PH_THRESHOLDS = (5.0, 5.5, 6.8, 7.5)
 
     # Define slope thresholds in percent.
-    GUTE_NEIGUNG = 15
-    BEDINGTE_NEIGUNG = 30
+    GOOD_SLOPE = 15
+    CONDITIONAL_SLOPE = 30
     return (
-        BEDINGTE_NEIGUNG,
-        GUTE_NEIGUNG,
-        NIEDERSCHLAGSGRENZEN,
-        PH_GRENZEN,
-        TEMPERATURGRENZEN,
+        CONDITIONAL_SLOPE,
+        GOOD_SLOPE,
+        PH_THRESHOLDS,
+        PRECIPITATION_THRESHOLDS,
+        TEMPERATURE_THRESHOLDS,
     )
 
 
@@ -84,23 +84,23 @@ def _(mo):
 
 @app.cell
 def _(pd):
-    def bewerte_bereich(werte, grenzen):
+    def evaluate_range(values, thresholds):
         """Assigns suitability scores of 1, 2 or 3 based on the defined thresholds."""
-        unten_bedingt, unten_gut, oben_gut, oben_bedingt = grenzen
+        lower_conditional, lower_good, upper_good, upper_conditional = thresholds
 
         # Initialize all available values with 1 point.
-        punkte = pd.Series(1.0, index=werte.index)
+        scores = pd.Series(1.0, index=values.index)
 
         # Assign 2 points within the conditional suitability range.
-        punkte.loc[werte.between(unten_bedingt, oben_bedingt)] = 2
+        scores.loc[values.between(lower_conditional, upper_conditional)] = 2
 
         # Assign 3 points within the favourable suitability range.
-        punkte.loc[werte.between(unten_gut, oben_gut)] = 3
+        scores.loc[values.between(lower_good, upper_good)] = 3
 
         # Keep missing input values unclassified.
-        return punkte.where(werte.notna())
+        return scores.where(values.notna())
 
-    return (bewerte_bereich,)
+    return (evaluate_range,)
 
 
 @app.cell(hide_code=True)
@@ -114,26 +114,25 @@ def _(mo):
 
 
 @app.cell
-def _(EINGABE, EINGABELAYER, gpd):
+def _(INPUT_FILE, INPUT_LAYER, gpd):
     # Check if the input file exists.
-    if not EINGABE.is_file():
+    if not INPUT_FILE.is_file():
         raise FileNotFoundError(
-            f"Input file not found: {EINGABE}\n"
-            "Run the data preparation script first."
-        )
+             f"Input file not found: {INPUT_FILE}\n"
+            "Run the data preparation script first.")
+
 
     # Load the processed dataset.
-    daten = gpd.read_file(EINGABE, layer=EINGABELAYER)
+    data = gpd.read_file(INPUT_FILE, layer=INPUT_LAYER)
 
     # Check if all required columns are available.
-    benoetigte_spalten = ["TM_Mai_Sep_C", "RR_Mai_Sep_mm", "neigung_pct", "ph"]
-    fehlende_spalten = [
-        spalte for spalte in benoetigte_spalten if spalte not in daten.columns
-    ]
+    required_columns = ["TM_Mai_Sep_C", "RR_Mai_Sep_mm", "slope_pct", "ph"]
+    missing_columns = [
+        column for column in required_columns if column not in data.columns]
 
-    if fehlende_spalten:
-        raise ValueError(f"Missing columns in input layer: {fehlende_spalten}")
-    return (daten,)
+    if missing_columns:
+        raise ValueError(f"Missing columns in input layer: {missing_columns}")
+    return (data,)
 
 
 @app.cell(hide_code=True)
@@ -150,44 +149,38 @@ def _(mo):
 
 @app.cell
 def _(
-    BEDINGTE_NEIGUNG,
-    GUTE_NEIGUNG,
-    NIEDERSCHLAGSGRENZEN,
-    PH_GRENZEN,
-    TEMPERATURGRENZEN,
-    bewerte_bereich,
-    daten,
+    CONDITIONAL_SLOPE,
+    GOOD_SLOPE,
+    PH_THRESHOLDS,
+    PRECIPITATION_THRESHOLDS,
+    TEMPERATURE_THRESHOLDS,
+    data,
+    evaluate_range,
     np,
     pd,
 ):
     # Create a copy of the input dataset for the suitability assessment.
-    daten_bewertet = daten.copy()
+    scored_data = data.copy()
 
     # Evaluate temperature, precipitation and soil pH.
-    daten_bewertet["score_temperatur"] = bewerte_bereich(
-        daten_bewertet["TM_Mai_Sep_C"], TEMPERATURGRENZEN
-    )
+    scored_data["score_temperature"] = evaluate_range(
+        scored_data["TM_Mai_Sep_C"], TEMPERATURE_THRESHOLDS)
 
-    daten_bewertet["score_niederschlag"] = bewerte_bereich(
-        daten_bewertet["RR_Mai_Sep_mm"], NIEDERSCHLAGSGRENZEN
-    )
+    scored_data["score_precipitation"] = evaluate_range(
+        scored_data["RR_Mai_Sep_mm"], PRECIPITATION_THRESHOLDS)
 
-    daten_bewertet["score_ph"] = bewerte_bereich(
-        daten_bewertet["ph"], PH_GRENZEN
-    )
+    scored_data["score_ph"] = evaluate_range(
+         scored_data["ph"], PH_THRESHOLDS)
 
     # Classify slope based on the defined thresholds.
-    daten_bewertet["score_neigung"] = pd.cut(
-        daten_bewertet["neigung_pct"],
-        bins=[-np.inf, GUTE_NEIGUNG, BEDINGTE_NEIGUNG, np.inf],
-        labels=[3, 2, 1],
-    ).astype(float)
+    scored_data["score_slope"] = pd.cut(
+        scored_data["slope_pct"],
+        bins=[-np.inf, GOOD_SLOPE, CONDITIONAL_SLOPE, np.inf],
+        labels=[3, 2, 1],).astype(float)
 
     # Display the resulting suitability scores.
-    daten_bewertet[
-        ["score_temperatur", "score_niederschlag", "score_neigung", "score_ph"]
-    ].head()
-    return (daten_bewertet,)
+    scored_data[["score_temperature", "score_precipitation", "score_slope", "score_ph"]].head()
+    return (scored_data,)
 
 
 @app.cell(hide_code=True)
@@ -205,42 +198,42 @@ def _(mo):
 @app.cell
 def _(np, pd):
     # Define the criteria in the same order as the comparison matrix.
-    kriterien = [
-        "score_temperatur",
-        "score_niederschlag",
-        "score_neigung",
+    criteria = [
+        "score_temperature",
+        "score_precipitation",
+        "score_slope",
         "score_ph"
-    ]
+       ]
+
 
     # Define the pairwise comparison matrix. The 2 in row 1, column 2 means, that temperature
     # is twice as import for suitability classification than percipication.
     matrix = np.array([
-        [1,     2,     4,    2],
-        [1 / 2, 1,     2,    1],
-        [1 / 4, 1 / 2, 1,    1 / 2],
-        [1 / 2, 1,     2,    1],
-    ])
+       [1,     2,     4,    2],
+       [1 / 2, 1,     2,    1],
+       [1 / 4, 1 / 2, 1,    1 / 2],
+       [1 / 2, 1,     2,    1],])
 
     # Calculate the principal eigenvector and corresponding eigenvalue.
     # All weights must equal to 1.
-    eigenwerte, eigenvektoren = np.linalg.eig(matrix)
-    hauptindex = np.argmax(eigenwerte.real)
-    lambda_max = eigenwerte[hauptindex].real
-    hauptvektor = eigenvektoren[:, hauptindex].real
+    eigenvalues, eigenvectors = np.linalg.eig(matrix)
+    principal_index = np.argmax(eigenvalues.real)
+    lambda_max = eigenvalues[principal_index].real
+    principal_vector = eigenvectors[:, principal_index].real
 
     # Normalize the eigenvector to obtain the AHP weights.
-    gewichte = pd.Series(hauptvektor / hauptvektor.sum(),index=kriterien)
+    weights = pd.Series(principal_vector / principal_vector.sum(),index=criteria)
 
     # Calculate the consistency ratio (CR). The used random index is 0.9
-    anzahl_kriterien = len(kriterien)
-    konsistenzindex = (lambda_max - anzahl_kriterien) / (anzahl_kriterien - 1)
-    konsistenzverhaeltnis = konsistenzindex / 0.90
+    number_of_criteria = len(criteria)
+    consistency_index = (lambda_max - number_of_criteria) / (number_of_criteria - 1)
+    consistency_ratio = consistency_index / 0.90
 
     # Display the AHP weights and consistency ratio.
     print("AHP weights:")
-    print(gewichte.round(3))
-    print(f"\nConsistency ratio (CR): {konsistenzverhaeltnis:.4f}")
-    return anzahl_kriterien, gewichte, konsistenzverhaeltnis, kriterien
+    print(weights.round(3))
+    print(f"\nConsistency ratio (CR): {consistency_ratio:.4f}")
+    return consistency_ratio, criteria, number_of_criteria, weights
 
 
 @app.cell(hide_code=True)
@@ -256,17 +249,17 @@ def _(mo):
 
 
 @app.cell
-def _(anzahl_kriterien, daten_bewertet, gewichte, kriterien):
+def _(criteria, number_of_criteria, scored_data, weights):
     # Calculate the weighted suitability score for each polygon.
     # If one of the weights is missing, score is nan.
-    daten_mit_score = daten_bewertet.copy()
+    data_with_score = scored_data.copy()
 
-    daten_mit_score["eignung_score"] = daten_mit_score[kriterien].mul(gewichte).sum(
+    data_with_score["suitability_score"] = data_with_score[criteria].mul(weights).sum(
         axis=1,
-        min_count=anzahl_kriterien,
+         min_count=number_of_criteria,
     )
     # Every soil-polygon has now a weighted suitability score 1-3.
-    return (daten_mit_score,)
+    return (data_with_score,)
 
 
 @app.cell(hide_code=True)
@@ -284,19 +277,19 @@ def _(mo):
 
 
 @app.cell
-def _(daten_mit_score, np, pd):
+def _(data_with_score, np, pd):
     # Create suitability classes based on the weighted scores.
-    daten_klassifiziert = daten_mit_score.copy()
+    classified_data = data_with_score.copy()
 
-    daten_klassifiziert["eignung_klasse"] = pd.cut(
-        daten_klassifiziert["eignung_score"],
+    classified_data["suitability_class"] = pd.cut(
+        classified_data["suitability_score"],
         bins=[-np.inf, 1.67, 2.33, np.inf],
         labels=["Gering geeignet", "Bedingt geeignet", "Gut geeignet"],
     ).astype("string")
 
     # Display the classified results.
-    daten_klassifiziert[["eignung_score", "eignung_klasse"]].head()
-    return (daten_klassifiziert,)
+    classified_data[["suitability_score", "suitability_class"]].head()
+    return (classified_data,)
 
 
 @app.cell(hide_code=True)
@@ -312,26 +305,23 @@ def _(mo):
 
 
 @app.cell
-def _(
-    AUSGABE,
-    AUSGABELAYER,
-    daten_klassifiziert,
-    gewichte,
-    konsistenzverhaeltnis,
-):
+def _(OUTPUT_FILE, OUTPUT_LAYER, classified_data, consistency_ratio, weights):
     # Export the classified polygons as a GeoPackage.
-    daten_klassifiziert.to_file(AUSGABE,layer=AUSGABELAYER,driver="GPKG",index=False)
+    classified_data.to_file(OUTPUT_FILE,layer=OUTPUT_LAYER,driver="GPKG",index=False)
 
     # Display the AHP weights.
     print("AHP weights:")
-    print(gewichte.round(3))
+    print(weights.round(3))
+
     # Display the consistency ratio.
-    print(f"\nConsistency ratio (CR): {konsistenzverhaeltnis:.4f}")
+    print(f"\nConsistency ratio (CR): {consistency_ratio:.4f}")
+
     # Display the output path.
-    print(f"\nSaved to: {AUSGABE}")
+    print(f"\nSaved to: {OUTPUT_FILE}")
+
     # Display the number of polygons in each suitability class.
     print("\nNumber of polygons per suitability class:")
-    print(daten_klassifiziert["eignung_klasse"].value_counts(dropna=False))
+    print(classified_data["suitability_class"].value_counts(dropna=False))
     return
 
 
