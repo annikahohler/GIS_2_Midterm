@@ -284,7 +284,7 @@ def _(data_with_score, np, pd):
     classified_data["suitability_class"] = pd.cut(
         classified_data["suitability_score"],
         bins=[-np.inf, 1.67, 2.33, np.inf],
-        labels=["Gering geeignet", "Bedingt geeignet", "Gut geeignet"],
+        labels=["Low suitability", "Moderate suitability", "High suitability"],
     ).astype("string")
 
     # Display the classified results.
