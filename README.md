@@ -139,6 +139,7 @@ flowchart TD
     H --> J[Suitability classification]
     J --> K[Final GeoPackage]
 ```
+In the repository are 2 versions of the scripts provided: the standalone Python scripts (`.py`) were created first as complete, executable files. The marimo versions were added later to make the individual processing steps easier to follow, execute and document interactively.
 
 ### 1. Data preparation
 
