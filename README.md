@@ -19,21 +19,24 @@ The methodological framework is implemented in Python and documented through int
 
 ```text
 GIS_2_Midterm/
-├── data/                            # Input spatial datasets
+├── data/                              # Input spatial datasets
+├── docs/                              # Project deliverables and documentation
+│   ├── group_contract.md              # Group responsibilities and agreements
+│   ├── Midterm_Presentation_Group4.pdf       # Group presentation
+│   └── Midterm_Synthesis_Report_Group4.pdf   # Methodological synthesis report
 ├── output/
-│   ├── ProcessedCombined_data.gpkg   # Intermediate processed dataset
+│   ├── ProcessedCombined_data.gpkg    # Intermediate processed dataset
 │   └── Paprika_Steiermark_Eignung.gpkg # Final suitability assessment
 ├── scripts/
-│   ├── data_preperation_marimo.py    # Data preparation notebook
-│   ├── paprika_suitability_marimo.py # Suitability assessment notebook
-│   ├── data_preparation.py           # Alternative Python script
-│   └── paprika_suitability.py        # Alternative Python script
-├── .gitignore                       # Git exclusion rules
-├── AGENTS.md                        # Guidelines for AI assistants
-├── group_contract.md                # Group responsibilities and agreements
-├── pyproject.toml                   # Project configuration and dependencies
-├── uv.lock                          # Locked dependencies
-└── README.md                        # Project documentation
+│   ├── data_preperation_marimo.py     # Data preparation notebook
+│   ├── paprika_suitability_marimo.py  # Suitability assessment notebook
+│   ├── data_preparation.py            # Alternative Python script
+│   └── paprika_suitability.py         # Alternative Python script
+├── .gitignore                         # Git exclusion rules
+├── AGENTS.md                          # Guidelines for AI assistants
+├── pyproject.toml                     # Project configuration and dependencies
+├── uv.lock                            # Locked dependencies
+└── README.md                          # Project documentation
 ```
 
 The recommended workflow is based on the two interactive marimo notebooks. Standalone Python scripts are additionally provided as an alternative in case of compatibility issues with marimo.
@@ -314,7 +317,7 @@ Reproducibility is supported through:
 
 ## Collaboration and AI transparency
 
-Group responsibilities and collaboration agreements are documented in [group_contract.md](group_contract.md).
+Group responsibilities and collaboration agreements are documented in [group_contract.md](docs/group_contract.md).
 
 The repository uses Git for version control and collaborative development. Contributions should be documented through meaningful and descriptive commits.
 
