@@ -13,23 +13,30 @@ The assessment of agricultural land suitability is essential for identifying are
 
 Four environmental criteria influencing crop suitability are considered: mean growing-season temperature, cumulative growing-season precipitation, soil pH and slope inclination. Spatial datasets are integrated through geometric clipping, zonal statistics and nearest-neighbour spatial joins, using soil polygons as the fundamental spatial analysis units. Each criterion is reclassified according to predefined suitability thresholds and weighted using the Analytic Hierarchy Process (AHP). A weighted linear combination is subsequently applied to derive a composite suitability index, distinguishing between three suitability classes: low, conditional and high suitability.
 
-The methodological framework is implemented in Python to establish a transparent, reproducible and transferable spatial analysis workflow. Beyond identifying potentially suitable areas for paprika cultivation in Styria, the project investigates the applicability and limitations of transferring an established agricultural land suitability assessment methodology to a different geographical and agroecological context.
+The methodological framework is implemented in Python and documented through interactive marimo notebooks to establish a transparent, reproducible and transferable spatial analysis workflow. Beyond identifying potentially suitable areas for paprika cultivation in Styria, the project investigates the applicability and limitations of transferring an established agricultural land suitability assessment methodology to a different geographical and agroecological context.
 
 ## Repository structure
 
 ```text
 GIS_2_Midterm/
-├── data/                       # Input: Spatial datasets
-├── output/                     # Result: Generated GeoPackages
+├── data/                            # Input spatial datasets
+├── output/
+│   ├── ProcessedCombined_data.gpkg   # Intermediate processed dataset
+│   └── Paprika_Steiermark_Eignung.gpkg # Final suitability assessment
 ├── scripts/
-│   ├── data_preparation.py      # Preprocessing: Collection and combination of spatial data
-│   └── paprika_suitability.py   # AHP weighting and suitability scoring
-├── AGENTS.md                   # Instructions
-├── group_contract.md           # Group responsibilities and assignments
-├── pyproject.toml              # Python requirements
-├── uv.lock                     # Locked dependencies
-└── README.md                   # Project documentation
+│   ├── data_preperation_marimo.py    # Data preparation notebook
+│   ├── paprika_suitability_marimo.py # Suitability assessment notebook
+│   ├── data_preparation.py           # Alternative Python script
+│   └── paprika_suitability.py        # Alternative Python script
+├── .gitignore                       # Git exclusion rules
+├── AGENTS.md                        # Guidelines for AI assistants
+├── group_contract.md                # Group responsibilities and agreements
+├── pyproject.toml                   # Project configuration and dependencies
+├── uv.lock                          # Locked dependencies
+└── README.md                        # Project documentation
 ```
+
+The recommended workflow is based on the two interactive marimo notebooks. Standalone Python scripts are additionally provided as an alternative in case of compatibility issues with marimo.
 
 ## Project setup
 
@@ -46,6 +53,8 @@ The workflow is designed to run on a standard personal computer without dedicate
 | System architecture | x86-64 |
 | Project storage footprint | Approximately 800 MB |
 | Recommended free disk space | 2 GB |
+
+The total execution time for data preparation and suitability assessment was approximately 30 minutes on the specified system. Runtime may vary depending on the available hardware.
 
 Minimum hardware requirements have not been systematically evaluated.
 
@@ -84,10 +93,11 @@ cd GIS_2_Midterm
 uv sync --locked
 ```
 
-4. Verify the Python environment:
+4. Verify the Python environment and marimo installations:
 
 ```bash
 uv run python --version
+uv run marimo --version
 ```
 
 The virtual environment is automatically created in the `.venv/` directory. Manual installation of individual Python packages is not required.
@@ -96,14 +106,18 @@ Internet access is required for the initial environment setup and dependency ins
 
 ## Input data
 
-The analysis integrates four spatial datasets representing soil, topography, climate and administrative boundaries.
+The analysis integrates four spatial datasets representing soil, topography, climate and administrative boundaries. All input datasets must be located in the `data/` directory.
 
 | Dataset | File | Data type | Purpose |
 | --- | --- | --- | --- |
 | Soil map | `Bodenkarte.gpkg` | Vector polygons | Soil pH and spatial analysis units |
 | Administrative boundaries | `Verwaltungsgrenzen.shp` | Vector polygons | Delineation of the study area |
 | Slope | `Slope75m.tif` | Raster | Calculation of mean slope per soil polygon |
-| Climate data | `Klimadaten.gpkg` | Vector points | Growing-season temperature and precipitation |
+| Climate data | `Klimadaten.gpkg` | Vector points | Mean temperature and cumulative precipitation from May to September |
+
+The administrative boundary shapefile must be accompanied by its associated files (`.shx`, `.dbf` and `.prj`).
+
+Detailed information on data provenance, preprocessing decisions and dataset limitations is provided in the accompanying synthesis report.
 
 ## Methodological workflow
 
@@ -125,7 +139,7 @@ flowchart TD
 
 ### 1. Data preparation
 
-`data_preparation.py`
+`data_preperation_marimo.py`
 
 The spatial input datasets are integrated into a single polygon-based dataset through:
 
@@ -139,7 +153,7 @@ The soil polygons serve as the spatial analysis units for the subsequent suitabi
 
 ### 2. Suitability assessment
 
-`paprika_suitability.py`
+`paprika_suitability_marimo.py`
 
 The four environmental criteria are reclassified into three suitability scores (1 = low, 2 = conditional, 3 = good) and weighted using AHP.
 
@@ -170,15 +184,23 @@ Polygons with missing criterion values remain unclassified.
 
 ## Running the analysis
 
-All commands must be executed from the repository root directory.
+The recommended workflow uses two interactive marimo notebooks, which provide executable Python code alongside methodological explanations.
+
+All terminal commands must be executed from the repository root directory after completing the environment setup.
 
 ### Step 1: Data preparation
 
+Open the data preparation notebook:
+
 ```bash
-uv run --locked python scripts/data_preparation.py
+uv run --locked marimo edit scripts/data_preperation_marimo.py
 ```
 
-This script preprocesses and integrates the spatial input datasets.
+The notebook opens in your default web browser. Execute all cells using the **Run all cells** option if they have not been executed automatically.
+
+The notebook preprocesses and integrates the spatial input datasets. In particular, the calculation of mean slope using zonal statistics may take several minutes.
+
+Wait until all cells have finished executing and the successful export of the processed dataset is confirmed.
 
 **Output:**
 
@@ -190,11 +212,15 @@ GeoPackage layer: `ProcessedCombined_data`
 
 ### Step 2: Suitability assessment
 
+Once data preparation is complete, open a new terminal from the repository root directory and start the suitability assessment notebook:
+
 ```bash
-uv run --locked python scripts/paprika_suitability.py
+uv run --locked marimo edit scripts/paprika_suitability_marimo.py
 ```
 
-This script performs criterion reclassification, AHP weighting, consistency assessment and calculation of the composite suitability index.
+Execute all cells if they have not been executed automatically.
+
+The notebook performs criterion reclassification, AHP weighting, consistency assessment and calculation of the composite suitability index.
 
 **Output:**
 
@@ -204,31 +230,48 @@ output/Paprika_Steiermark_Eignung.gpkg
 
 GeoPackage layer: `Paprika_Eignung`
 
-The second script depends on the output generated by the first script. Therefore, the scripts must be executed in the specified order.
+The notebooks must be executed in the specified order, as the suitability assessment depends on the intermediate dataset generated during data preparation.
+
+The total execution time for both processing stages is approximately 30 minutes on the system specified under Hardware requirements.
+
+### Alternative execution using Python scripts
+
+If compatibility issues prevent the execution of the marimo notebooks, the analysis can alternatively be reproduced using the standalone Python scripts:
+
+```bash
+uv run --locked python scripts/data_preparation.py
+uv run --locked python scripts/paprika_suitability.py
+```
+
+Both implementations follow the same methodology but use different attribute names. Therefore, the Python scripts and marimo notebooks should not be mixed within a single analysis run.
+
+Both workflows export their results using the same GeoPackage filenames and may overwrite previously generated outputs.
 
 ## Output and visualization
 
-The final GeoPackage contains the soil polygon geometries, environmental attributes, individual criterion scores, composite suitability index and final suitability classification.
+The final GeoPackage (`output/Paprika_Steiermark_Eignung.gpkg`) contains the soil polygon geometries, environmental attributes, individual criterion scores, composite suitability index and final suitability classification.
 
-The following attributes are particularly relevant for visualization:
+The following attributes generated by the marimo notebooks are particularly relevant for visualization:
 
 | Attribute | Description |
 | --- | --- |
-| `score_temperatur` | Temperature suitability score |
-| `score_niederschlag` | Precipitation suitability score |
-| `score_neigung` | Slope suitability score |
+| `score_temperature` | Temperature suitability score |
+| `score_precipitation` | Precipitation suitability score |
+| `score_slope` | Slope suitability score |
 | `score_ph` | Soil pH suitability score |
-| `eignung_score` | Composite numerical suitability index |
-| `eignung_klasse` | Final suitability classification |
+| `suitability_score` | Composite numerical suitability index |
+| `suitability_class` | Final suitability classification |
 
 The final dataset can be opened in QGIS for visualization and further spatial analysis.
 
 Two visualization approaches are possible:
 
-- Categorized symbology based on `eignung_klasse`
-- Graduated symbology based on `eignung_score`
+- Categorized symbology based on `suitability_class` (Low suitability, Moderate suitability, High suitability)
+- Graduated symbology based on `suitability_score` (values between 1 and 3)
 
 Missing suitability values should be displayed separately from areas classified as having low suitability.
+
+When using the alternative standalone Python scripts, the corresponding attributes for visualization are `eignung_klasse` and `eignung_score`.
 
 ## Methodological adaptations and limitations
 
@@ -253,18 +296,21 @@ Several methodological limitations must be considered when interpreting the resu
 
 The resulting suitability assessment should therefore be interpreted as a model-based estimation of potential agricultural suitability rather than a validated recommendation for paprika cultivation.
 
+A more detailed discussion of methodological decisions, deviations from the original study and reproducibility challenges is provided in the accompanying synthesis report.
+
 ## Reproducibility
 
 Reproducibility is supported through:
 
-- Relative file paths
-- A structured repository organization
+- Executable marimo notebooks combining Python code and methodological explanations
+- Alternative standalone Python scripts in case of notebook compatibility issues
+- Relative file paths and a structured repository organization
 - Dependency management using uv
-- Version-controlled project configuration and dependency lockfile
+- Version-controlled project configuration (`pyproject.toml`) and dependency lockfile (`uv.lock`)
 - Documented input datasets and processing steps
-- Explicit suitability thresholds and AHP weights
+- Explicit suitability thresholds, AHP weights and classification boundaries
 - Consistent handling of missing environmental attributes
-- Standardized spatial output formats
+- Standardized spatial output formats (GeoPackage)
 
 ## Collaboration and AI transparency
 
