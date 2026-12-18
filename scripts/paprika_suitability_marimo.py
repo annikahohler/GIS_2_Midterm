@@ -186,11 +186,11 @@ def _(
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ### Calculate suitability scores
+    ### Calculate AHP weights
 
-    Each of the four criteria is evaluated independently and assigned a suitability score from 1 to 3.
+    The Analytic Hierarchy Process (AHP) is used to determine the relative importance of the four suitability criteria. A pairwise comparison matrix is defined, and its principal eigenvector is calculated to derive the weights.
 
-    Temperature, precipitation and soil pH are evaluated using the previously defined favourable ranges. Slope is classified separately, as lower slope values indicate higher suitability.
+    The consistency ratio (CR) is also calculated to assess the consistency of the pairwise comparisons.
     """)
     return
 
